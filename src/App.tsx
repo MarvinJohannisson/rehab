@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, X } from 'lucide-react';
 import { BottomNav, type AppTab } from './components/BottomNav';
-import { CalendarView } from './components/CalendarView';
 import { ExercisesView } from './components/ExercisesView';
 import { RunLogModal } from './components/RunLogModal';
+import { ScheduleView } from './components/ScheduleView';
 import { SettingsView } from './components/SettingsView';
 import { TodayView } from './components/TodayView';
 import { WorkoutPlayer } from './components/WorkoutPlayer';
@@ -52,6 +52,7 @@ interface RunModalState {
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('today');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [exercises, setExercises] = useState<Exercise[]>(() => loadExercises());
   const [logs, setLogs] = useState<WorkoutLog[]>(() => loadLogs());
   const [schedule, setSchedule] = useState<PlannedSession[]>(() => loadSchedule());
@@ -61,9 +62,6 @@ export const App: React.FC = () => {
   const [scheduleFocusDate, setScheduleFocusDate] = useState<string | undefined>(
     undefined
   );
-  const [scheduleInitialSubView, setScheduleInitialSubView] = useState<
-    'calendar' | 'list'
-  >('calendar');
   const [toast, setToast] = useState<ToastState | null>(null);
 
   // PWA update state
@@ -241,7 +239,7 @@ export const App: React.FC = () => {
         'success'
       );
     } else {
-      showToast('Fysiopass sparat i schemat', 'success');
+      showToast('Fysiopass sparat!', 'success');
     }
   };
 
@@ -255,9 +253,9 @@ export const App: React.FC = () => {
   };
 
   const handleOpenScheduleForDate = (dateKey?: string) => {
+    setSettingsOpen(false);
     setScheduleFocusDate(dateKey);
-    setScheduleInitialSubView(dateKey ? 'calendar' : 'list');
-    setActiveTab('calendar');
+    setActiveTab('schedule');
   };
 
   const handleExportBackup = () => {
@@ -300,7 +298,7 @@ export const App: React.FC = () => {
           onFinishSave={(log) => {
             handleAddLog(log);
             setActiveSteps(null);
-            setActiveTab('calendar');
+            setActiveTab('schedule');
           }}
           onExit={() => setActiveSteps(null)}
         />
@@ -348,55 +346,12 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'today' && (
-        <TodayView
-          exercises={exercises}
-          logs={logs}
-          schedule={schedule}
-          settings={settings}
-          onStartWorkout={handleStartWorkout}
-          onOpenRunModal={handleOpenRunModal}
-          onToggleExercise={handleToggleExercise}
-          onApplyQuickDuration={handleApplyQuickDuration}
-          onUpdateSettings={handleUpdateSettings}
-          onOpenExercisesTab={() => setActiveTab('exercises')}
-          onOpenScheduleForDate={handleOpenScheduleForDate}
-        />
-      )}
-
-      {activeTab === 'exercises' && (
-        <ExercisesView
-          exercises={exercises}
-          onSaveExercise={handleSaveExercise}
-          onDeleteExercise={handleDeleteExercise}
-          onMoveExercise={handleMoveExercise}
-          onToggleExercise={handleToggleExercise}
-          onResetDefaultProgram={handleResetProgram}
-        />
-      )}
-
-      {activeTab === 'calendar' && (
-        <CalendarView
-          key={`${scheduleFocusDate ?? 'default'}-${scheduleInitialSubView}`}
-          logs={logs}
-          exercises={exercises}
-          schedule={schedule}
-          settings={settings}
-          initialSelectedDate={scheduleFocusDate}
-          initialSubView={scheduleInitialSubView}
-          onAddLog={handleAddLog}
-          onDeleteLog={handleDeleteLog}
-          onOpenRunModal={handleOpenRunModal}
-          onStartWorkout={handleStartWorkout}
-          onUpdateDayPlan={handleUpdateDayPlan}
-        />
-      )}
-
-      {activeTab === 'settings' && (
+      {settingsOpen ? (
         <SettingsView
           settings={settings}
           appBuildLabel={APP_BUILD_LABEL}
           checkingUpdate={checkingUpdate}
+          onClose={() => setSettingsOpen(false)}
           onCheckForUpdate={handleCheckForUpdate}
           onUpdateSettings={handleUpdateSettings}
           onExportBackup={handleExportBackup}
@@ -404,13 +359,62 @@ export const App: React.FC = () => {
           onResetProgram={handleResetProgram}
           onResetSchedule={handleResetSchedule}
         />
+      ) : (
+        <>
+          {activeTab === 'today' && (
+            <TodayView
+              exercises={exercises}
+              logs={logs}
+              schedule={schedule}
+              settings={settings}
+              onStartWorkout={handleStartWorkout}
+              onOpenRunModal={handleOpenRunModal}
+              onOpenExercisesTab={() => setActiveTab('exercises')}
+              onOpenScheduleForDate={handleOpenScheduleForDate}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          )}
+
+          {activeTab === 'schedule' && (
+            <ScheduleView
+              key={scheduleFocusDate ?? 'default'}
+              logs={logs}
+              exercises={exercises}
+              schedule={schedule}
+              settings={settings}
+              initialFocusDate={scheduleFocusDate}
+              onAddLog={handleAddLog}
+              onDeleteLog={handleDeleteLog}
+              onOpenRunModal={handleOpenRunModal}
+              onStartWorkout={handleStartWorkout}
+              onUpdateDayPlan={handleUpdateDayPlan}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          )}
+
+          {activeTab === 'exercises' && (
+            <ExercisesView
+              exercises={exercises}
+              settings={settings}
+              onSaveExercise={handleSaveExercise}
+              onDeleteExercise={handleDeleteExercise}
+              onMoveExercise={handleMoveExercise}
+              onToggleExercise={handleToggleExercise}
+              onApplyQuickDuration={handleApplyQuickDuration}
+              onUpdateSettings={handleUpdateSettings}
+              onResetDefaultProgram={handleResetProgram}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          )}
+        </>
       )}
 
       <BottomNav
         activeTab={activeTab}
+        settingsOpen={settingsOpen}
         onChange={(tab) => {
+          setSettingsOpen(false);
           setScheduleFocusDate(undefined);
-          setScheduleInitialSubView('calendar');
           setActiveTab(tab);
         }}
       />

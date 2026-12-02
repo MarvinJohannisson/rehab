@@ -1,23 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
-  CheckCircle2,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Clock,
   Coffee,
   Dumbbell,
   Footprints,
-  Info,
   Layers,
   Play,
   Plus,
-  Repeat,
-  Volume2,
-  VolumeX,
+  Settings,
 } from 'lucide-react';
-import { CATEGORY_LABELS, JANNIS_PROGRAM_TIPS } from '../data/defaultProgram';
 import { SCHEDULE_PERIOD } from '../data/defaultSchedule';
 import type { AppSettings, Exercise, PlannedSession, WorkoutLog } from '../types';
 import {
@@ -35,9 +28,7 @@ import {
 import {
   buildPlannedSets,
   estimateWorkoutDurationSeconds,
-  formatExerciseTarget,
 } from '../utils/workoutBuilder';
-import { ExerciseVisual } from './ExerciseVisual';
 
 interface Props {
   exercises: Exercise[];
@@ -46,11 +37,9 @@ interface Props {
   settings: AppSettings;
   onStartWorkout: () => void;
   onOpenRunModal: (dateKey: string, plannedDistanceKm?: number) => void;
-  onToggleExercise: (id: string) => void;
-  onApplyQuickDuration: (seconds: number) => void;
-  onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onOpenExercisesTab: () => void;
   onOpenScheduleForDate: (dateKey?: string) => void;
+  onOpenSettings: () => void;
 }
 
 export const TodayView: React.FC<Props> = ({
@@ -60,11 +49,9 @@ export const TodayView: React.FC<Props> = ({
   settings,
   onStartWorkout,
   onOpenRunModal,
-  onToggleExercise,
-  onApplyQuickDuration,
-  onUpdateSettings,
   onOpenExercisesTab,
   onOpenScheduleForDate,
+  onOpenSettings,
 }) => {
   const [todayKey] = useState(() => toLocalDateKey());
 
@@ -79,11 +66,6 @@ export const TodayView: React.FC<Props> = ({
   const todayPlan = scheduleByDate.get(todayKey);
   const tomorrowKey = useMemo(() => addDaysToDateKey(todayKey, 1), [todayKey]);
   const tomorrowPlan = scheduleByDate.get(tomorrowKey);
-
-  // On Run or Rest days, keep the fysio exercise list neatly collapsed until tapped
-  const isFysioFocusedDay = !todayPlan || todayPlan.type === 'fysio';
-  const [showFysioDetails, setShowFysioDetails] = useState<boolean>(isFysioFocusedDay);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const activeExercises = useMemo(
     () => exercises.filter((e) => e.enabled && e.sets > 0),
@@ -118,7 +100,6 @@ export const TodayView: React.FC<Props> = ({
   const todayRuns = todayLogs.filter((l) => getLogType(l) === 'run');
   const todayRunKm = todayRuns.reduce((sum, l) => sum + (l.distanceKm ?? 0), 0);
 
-  // Upcoming 7 days strip (starting today)
   const upcomingDays = useMemo(() => {
     const logsByDate = new Map<string, WorkoutLog[]>();
     for (const log of logs) {
@@ -144,36 +125,10 @@ export const TodayView: React.FC<Props> = ({
         weekday: i === 0 ? 'Idag' : getWeekdayShort(dateKey),
         isToday: i === 0,
         plan,
-        hasFysioLog,
-        hasRunLog,
         isDone,
       };
     });
   }, [todayKey, scheduleByDate, logs]);
-
-  const timedActive = activeExercises.filter((e) => e.timerMode === 'time');
-  const uniformPreset =
-    timedActive.length > 0 &&
-    timedActive.every((e) => e.durationSeconds === timedActive[0].durationSeconds)
-      ? timedActive[0].durationSeconds
-      : null;
-
-  const cycleQuickAudio = () => {
-    const next =
-      settings.audioMode === 'voice-and-sound'
-        ? 'sound-only'
-        : settings.audioMode === 'sound-only'
-          ? 'muted'
-          : 'voice-and-sound';
-    onUpdateSettings({ audioMode: next });
-  };
-
-  const audioLabel =
-    settings.audioMode === 'voice-and-sound'
-      ? 'Röst + ljud'
-      : settings.audioMode === 'sound-only'
-        ? 'Bara ljud'
-        : 'Tyst';
 
   const formatTomorrowPreview = (plan?: PlannedSession): string | null => {
     if (!plan) return null;
@@ -184,41 +139,42 @@ export const TodayView: React.FC<Props> = ({
     return 'Imorgon: Vilodag';
   };
 
+  // Strip the trailing year for a cleaner daily eyebrow (e.g. "Onsdag 2 december")
+  const todayEyebrow = formatSwedishDate(todayKey).replace(/\s+\d{4}$/, '');
   const beforeScheduleStart = todayKey < SCHEDULE_PERIOD.start;
 
   return (
     <main className="app-shell">
       <header className="page-header">
         <div>
-          <p className="page-eyebrow">{formatSwedishDate(todayKey)}</p>
-          <h1 className="page-title">Dagens träning</h1>
+          <p className="page-eyebrow">{todayEyebrow}</p>
+          <h1 className="page-title">Idag</h1>
         </div>
         <button
+          id="btn-open-settings"
           type="button"
-          id="btn-quick-audio"
-          className="btn btn-secondary btn-sm"
-          onClick={cycleQuickAudio}
-          aria-label="Växla ljud och röstcoach"
+          className="icon-btn"
+          aria-label="Inställningar"
+          onClick={onOpenSettings}
         >
-          {settings.audioMode === 'muted' ? <VolumeX size={15} /> : <Volume2 size={15} />}
-          {audioLabel}
+          <Settings size={19} />
         </button>
       </header>
 
       {/* =======================================================
-          CONTEXT-AWARE HERO CARD (Run / Rest / Fysio)
+          1. CONTEXT-AWARE HERO CARD (Fysio / Löpning / Vila)
          ======================================================= */}
       {todayPlan?.type === 'run' ? (
         <section className="hero-session-card hero-run" aria-label="Dagens löppass">
           <div className="hero-top">
             <div>
               <p className="hero-kicker">
-                {todayRuns.length > 0 ? 'Löppass loggat idag' : 'Dagens schema · Löpning'}
+                {todayRuns.length > 0 ? 'Löppass klart idag' : 'Dagens schema · Löpning'}
               </p>
               <h2 className="hero-title">
                 {todayRuns.length > 0
                   ? `Bra sprunget! (${formatKm(todayRunKm)})`
-                  : `Löpning · ${formatKm(todayPlan.targetDistanceKm ?? 7)}`}
+                  : `Löpning ${formatKm(todayPlan.targetDistanceKm ?? 7)}`}
               </h2>
             </div>
             <span className="hero-badge-icon">
@@ -233,7 +189,7 @@ export const TodayView: React.FC<Props> = ({
             {fysioDoneToday && (
               <span className="hero-metric-chip">
                 <Check size={13} />
-                Fysio också klart
+                Fysio klart
               </span>
             )}
             {formatTomorrowPreview(tomorrowPlan) && (
@@ -253,7 +209,7 @@ export const TodayView: React.FC<Props> = ({
               <Footprints size={18} />
               {todayRuns.length > 0
                 ? 'Logga ett löppass till'
-                : `Logga löppass (${formatKm(todayPlan.targetDistanceKm ?? 7)})`}
+                : `Logga ${formatKm(todayPlan.targetDistanceKm ?? 7)}`}
             </button>
 
             <button
@@ -291,13 +247,13 @@ export const TodayView: React.FC<Props> = ({
             {fysioDoneToday && (
               <span className="hero-metric-chip hero-chip-rest">
                 <Check size={13} />
-                Fysio loggat
+                Fysio klart
               </span>
             )}
             {todayRuns.length > 0 && (
               <span className="hero-metric-chip hero-chip-rest">
                 <Check size={13} />
-                {formatKm(todayRunKm)} loggat
+                {formatKm(todayRunKm)} klart
               </span>
             )}
           </div>
@@ -315,7 +271,7 @@ export const TodayView: React.FC<Props> = ({
             </button>
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-run-soft btn-sm"
               style={{ flex: 1 }}
               onClick={() => onOpenRunModal(todayKey, 7)}
             >
@@ -336,7 +292,7 @@ export const TodayView: React.FC<Props> = ({
                     : 'Dagens schema · Fysio'}
               </p>
               <h2 className="hero-title">
-                {fysioDoneToday ? 'Bra jobbat idag!' : 'Fysiopass — Ben & Bål'}
+                {fysioDoneToday ? 'Bra jobbat idag!' : 'Fysiopass'}
               </h2>
             </div>
             <span className="hero-badge-icon">
@@ -351,7 +307,7 @@ export const TodayView: React.FC<Props> = ({
             </span>
             <span className="hero-metric-chip">
               <Layers size={14} />
-              {plannedSets.length} set ({activeExercises.length} övningar)
+              {activeExercises.length} övningar
             </span>
             {todayPlan?.note && (
               <span className="hero-metric-chip">{todayPlan.note}</span>
@@ -359,7 +315,7 @@ export const TodayView: React.FC<Props> = ({
             {todayRuns.length > 0 && (
               <span className="hero-metric-chip">
                 <Check size={13} />
-                Löpning {formatKm(todayRunKm)} loggat
+                Löpning {formatKm(todayRunKm)}
               </span>
             )}
           </div>
@@ -390,7 +346,7 @@ export const TodayView: React.FC<Props> = ({
       )}
 
       {/* =======================================================
-          COMPACT WEEKLY PROGRESS (Fysio + Löpning)
+          2. COMPACT WEEKLY PROGRESS (Fysio + Löpning)
          ======================================================= */}
       <section className="week-progress-card" aria-label="Veckans framsteg">
         <div className="week-progress-col">
@@ -436,9 +392,9 @@ export const TodayView: React.FC<Props> = ({
       </section>
 
       {/* =======================================================
-          UPCOMING 7 DAYS STRIP
+          3. UPCOMING 7 DAYS STRIP
          ======================================================= */}
-      <section aria-label="Kommande 7 dagar">
+      <section aria-label="Kommande dagar">
         <div className="section-head">
           <h2 className="section-title">Kommande dagar</h2>
           <button
@@ -489,248 +445,18 @@ export const TodayView: React.FC<Props> = ({
         </div>
       </section>
 
-      {/* =======================================================
-          FYSIO PROGRAM SECTION (Collapsible on Run/Rest days)
-         ======================================================= */}
-      {!showFysioDetails ? (
-        <button
-          type="button"
-          className="fysio-collapse-trigger"
-          onClick={() => setShowFysioDetails(true)}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className="fysio-collapse-icon">
-              <Dumbbell size={16} />
-            </span>
-            <div style={{ textAlign: 'left' }}>
-              <div className="exercise-name">Visa fysioprogram</div>
-              <div className="field-hint">
-                {activeExercises.length} övningar · ca {formatDurationMinutes(estimatedSeconds)}
-              </div>
-            </div>
-          </div>
-          <ChevronDown size={18} color="var(--ink-secondary)" />
-        </button>
-      ) : (
-        <>
-          {/* Quick Session Intensity & Order Controls */}
-          <section className="preset-bar" aria-label="Snabbinställningar för passet">
-            <div className="preset-group">
-              <span className="preset-label">Arbetstid / vila:</span>
-              {[30, 45, 60].map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  className={`preset-chip ${uniformPreset === sec ? 'active' : ''}`}
-                  onClick={() => onApplyQuickDuration(sec)}
-                >
-                  {sec}s
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className={`preset-chip ${settings.interleaveLegCore ? 'active' : ''}`}
-              onClick={() =>
-                onUpdateSettings({ interleaveLegCore: !settings.interleaveLegCore })
-              }
-              title="Växla mellan ben- och bålset enligt Jannis rekommendation"
-            >
-              <Repeat size={11} style={{ marginRight: 4, verticalAlign: '-1px' }} />
-              {settings.interleaveLegCore ? 'Växla ben/bål: På' : 'Växla ben/bål: Av'}
-            </button>
-          </section>
-
-          {/* Set Sequence Preview */}
-          {plannedSets.length > 0 && (
-            <section aria-label="Passordning">
-              <div className="section-head">
-                <h2 className="section-title">Ordning i fysiopasset</h2>
-                <span className="field-hint">{plannedSets.length} set totalt</span>
-              </div>
-              <div className="sequence-strip">
-                {plannedSets.map((item, idx) => (
-                  <span
-                    key={`${item.exercise.id}-${item.setNumber}-${idx}`}
-                    className="sequence-chip"
-                  >
-                    <span className={`sequence-dot ${item.exercise.category}`} />
-                    {item.exercise.shortName} {item.setNumber}/{item.totalSets}
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Exercise List */}
-          <section aria-label="Valda övningar">
-            <div className="section-head">
-              <h2 className="section-title">Fysioövningar</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                {!isFysioFocusedDay && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => setShowFysioDetails(false)}
-                  >
-                    Dölj
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={onOpenExercisesTab}
-                >
-                  Redigera
-                </button>
-              </div>
-            </div>
-
-            <div className="exercise-list">
-              {exercises.map((exercise) => {
-                const isExpanded = expandedId === exercise.id;
-                const thumbSrc = exercise.customImageUrl || exercise.illustrationUrl;
-
-                return (
-                  <article
-                    key={exercise.id}
-                    className={`exercise-card ${exercise.enabled ? '' : 'disabled'}`}
-                  >
-                    <div className="exercise-card-main">
-                      <button
-                        type="button"
-                        aria-label={
-                          exercise.enabled
-                            ? `Ta bort ${exercise.name} från dagens pass`
-                            : `Lägg till ${exercise.name} i dagens pass`
-                        }
-                        onClick={() => onToggleExercise(exercise.id)}
-                        style={{
-                          color: exercise.enabled
-                            ? 'var(--accent-pine)'
-                            : 'var(--ink-tertiary)',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <CheckCircle2
-                          size={23}
-                          fill={exercise.enabled ? 'var(--accent-pine-soft)' : 'none'}
-                        />
-                      </button>
-
-                      {thumbSrc && (
-                        <div
-                          className="exercise-thumb"
-                          onClick={() => setExpandedId(isExpanded ? null : exercise.id)}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <img src={thumbSrc} alt={exercise.name} loading="lazy" />
-                        </div>
-                      )}
-
-                      <div
-                        className="exercise-info"
-                        onClick={() => setExpandedId(isExpanded ? null : exercise.id)}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <div className="exercise-title-row">
-                          <span className="exercise-name">{exercise.name}</span>
-                          <span className={`cat-badge cat-${exercise.category}`}>
-                            {CATEGORY_LABELS[exercise.category]}
-                          </span>
-                        </div>
-
-                        <div className="exercise-meta-row">
-                          <span className="meta-pill">
-                            {exercise.sets} set
-                            {exercise.unilateral ? ' / ben' : ''}
-                          </span>
-                          <span className="meta-pill">
-                            {formatExerciseTarget(exercise)}
-                          </span>
-                          {exercise.unilateral && (
-                            <span className="meta-pill">Byter sida</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-expanded={isExpanded}
-                        aria-label={
-                          isExpanded ? 'Dölj detaljer' : 'Visa bild och instruktion'
-                        }
-                        onClick={() => setExpandedId(isExpanded ? null : exercise.id)}
-                      >
-                        {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                      </button>
-                    </div>
-
-                    {isExpanded && (
-                      <div className="exercise-expand-panel">
-                        <ExerciseVisual exercise={exercise} />
-
-                        <div>
-                          <p style={{ fontSize: '14px', color: 'var(--ink-primary)' }}>
-                            {exercise.description}
-                          </p>
-                        </div>
-
-                        {exercise.cues.length > 0 && (
-                          <div>
-                            <p
-                              style={{
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.05em',
-                                color: 'var(--ink-secondary)',
-                                marginBottom: '6px',
-                              }}
-                            >
-                              Tänk på
-                            </p>
-                            <ul className="cue-list">
-                              {exercise.cues.map((cue, idx) => (
-                                <li key={idx}>{cue}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-
-                        <div className="exercise-meta-row">
-                          <span className="meta-pill">Vila: {exercise.restSeconds}s</span>
-                          {exercise.unilateral && (
-                            <span className="meta-pill">
-                              Sidbyte: {exercise.sideSwapSeconds}s
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Physio Guidance Card from Jannis */}
-          <aside className="physio-note-card" aria-label="Upplägg från fysioterapeut">
-            <div className="physio-note-title">
-              <Info size={15} color="var(--accent-pine)" />
-              <span>
-                Upplägg från {JANNIS_PROGRAM_TIPS.physio} ({JANNIS_PROGRAM_TIPS.frequency})
-              </span>
-            </div>
-            <p>{JANNIS_PROGRAM_TIPS.summary}</p>
-            <p style={{ fontWeight: 500, color: 'var(--ink-primary)' }}>
-              {JANNIS_PROGRAM_TIPS.caution}
-            </p>
-          </aside>
-        </>
-      )}
+      {/* Subtle 1-row link to exercise guide */}
+      <button
+        type="button"
+        className="quiet-link-row"
+        onClick={onOpenExercisesTab}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+          <Dumbbell size={16} color="var(--accent-pine)" />
+          <span>Se fysioprogrammet ({activeExercises.length} övningar)</span>
+        </span>
+        <ChevronRight size={16} color="var(--ink-tertiary)" />
+      </button>
     </main>
   );
 };

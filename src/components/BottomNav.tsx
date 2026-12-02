@@ -1,26 +1,34 @@
 import React from 'react';
-import { CalendarDays, Dumbbell, Play, SlidersHorizontal } from 'lucide-react';
+import { CalendarDays, Dumbbell, Play } from 'lucide-react';
 
-export type AppTab = 'today' | 'exercises' | 'calendar' | 'settings';
+export type AppTab = 'today' | 'schedule' | 'exercises';
 
 interface Props {
   activeTab: AppTab;
+  settingsOpen: boolean;
   onChange: (tab: AppTab) => void;
 }
 
-const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
+const NAV_ITEMS: {
+  id: AppTab;
+  label: string;
+  icon: React.ComponentType<{ size?: number }>;
+}[] = [
   { id: 'today', label: 'Idag', icon: Play },
+  { id: 'schedule', label: 'Schema', icon: CalendarDays },
   { id: 'exercises', label: 'Övningar', icon: Dumbbell },
-  { id: 'calendar', label: 'Schema', icon: CalendarDays },
-  { id: 'settings', label: 'Inställningar', icon: SlidersHorizontal },
 ];
 
-export const BottomNav: React.FC<Props> = ({ activeTab, onChange }) => {
+export const BottomNav: React.FC<Props> = ({
+  activeTab,
+  settingsOpen,
+  onChange,
+}) => {
   return (
     <div className="bottom-nav-wrap">
-      <nav className="bottom-nav" aria-label="Huvudmeny">
+      <nav className="bottom-nav bottom-nav-3" aria-label="Huvudmeny">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive = activeTab === id;
+          const isActive = !settingsOpen && activeTab === id;
           return (
             <button
               key={id}

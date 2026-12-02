@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Footprints, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Footprints, X } from 'lucide-react';
 import { FEELING_META } from '../data/defaultProgram';
 import type { SessionFeeling, WorkoutLog } from '../types';
 import { formatKm, toLocalDateKey } from '../utils/dateUtils';
@@ -23,6 +23,7 @@ export const RunLogModal: React.FC<Props> = ({
   const [distanceInput, setDistanceInput] = useState<string>(() =>
     String(initialDistanceKm)
   );
+  const [showOptional, setShowOptional] = useState(false);
   const [feeling, setFeeling] = useState<SessionFeeling>('good');
   const [notes, setNotes] = useState<string>('');
 
@@ -79,10 +80,10 @@ export const RunLogModal: React.FC<Props> = ({
         </div>
 
         <div className="modal-body">
-          {/* Distance presets + custom input */}
+          {/* Distance presets + custom km */}
           <div className="field">
             <label htmlFor="run-distance-km" className="field-label">
-              Distans (km)
+              Distans
             </label>
             <div className="run-preset-row">
               {DISTANCE_PRESETS.map((km) => {
@@ -131,39 +132,64 @@ export const RunLogModal: React.FC<Props> = ({
             />
           </div>
 
-          {/* Body / ankle feeling (compact 4-pill row) */}
-          <div className="field">
-            <span className="field-label">Hur kändes kroppen?</span>
-            <div className="feeling-compact-grid">
-              {(Object.keys(FEELING_META) as SessionFeeling[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`feeling-pill-btn ${feeling === key ? 'selected' : ''}`}
-                  onClick={() => setFeeling(key)}
-                >
-                  <span
-                    className={`calendar-feeling-dot ${FEELING_META[key].colorClass}`}
-                  />
-                  {FEELING_META[key].shortLabel}
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* Collapsible optional feeling + note */}
+          <div>
+            <button
+              type="button"
+              className="optional-toggle-btn"
+              onClick={() => setShowOptional((v) => !v)}
+            >
+              <span>
+                {showOptional
+                  ? 'Dölj känsla & anteckning'
+                  : '+ Lägg till känsla eller anteckning (valfritt)'}
+              </span>
+              {showOptional ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </button>
 
-          {/* Optional 1-line note */}
-          <div className="field">
-            <label htmlFor="run-notes" className="field-label">
-              Anteckning <span className="field-hint">(valfritt)</span>
-            </label>
-            <input
-              id="run-notes"
-              type="text"
-              className="input"
-              placeholder="T.ex. lugnt pass, fotleden kändes stabil"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
+            {showOptional && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                  marginTop: 12,
+                }}
+              >
+                <div className="field">
+                  <span className="field-label">Hur kändes kroppen?</span>
+                  <div className="feeling-compact-grid">
+                    {(Object.keys(FEELING_META) as SessionFeeling[]).map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`feeling-pill-btn ${feeling === key ? 'selected' : ''}`}
+                        onClick={() => setFeeling(key)}
+                      >
+                        <span
+                          className={`calendar-feeling-dot ${FEELING_META[key].colorClass}`}
+                        />
+                        {FEELING_META[key].shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="run-notes" className="field-label">
+                    Anteckning
+                  </label>
+                  <input
+                    id="run-notes"
+                    type="text"
+                    className="input"
+                    placeholder="T.ex. lugnt pass, fotleden kändes stabil"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -178,7 +204,8 @@ export const RunLogModal: React.FC<Props> = ({
           <button
             id="btn-save-run"
             type="submit"
-            className="btn btn-run btn-sm"
+            className="btn btn-run"
+            style={{ flex: 1, padding: '11px 16px' }}
             disabled={!isValid}
           >
             Spara {isValid ? formatKm(parsedKm) : 'löppass'}

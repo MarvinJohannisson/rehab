@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import {
+  ArrowLeft,
   Download,
   RefreshCw,
   RotateCcw,
@@ -15,6 +16,7 @@ interface Props {
   settings: AppSettings;
   appBuildLabel: string;
   checkingUpdate: boolean;
+  onClose: () => void;
   onCheckForUpdate: () => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onExportBackup: () => void;
@@ -27,6 +29,7 @@ export const SettingsView: React.FC<Props> = ({
   settings,
   appBuildLabel,
   checkingUpdate,
+  onClose,
   onCheckForUpdate,
   onUpdateSettings,
   onExportBackup,
@@ -43,9 +46,19 @@ export const SettingsView: React.FC<Props> = ({
   return (
     <main className="app-shell">
       <header className="page-header">
-        <div>
-          <p className="page-eyebrow">Anpassa appen</p>
-          <h1 className="page-title">Inställningar</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Tillbaka"
+            onClick={onClose}
+          >
+            <ArrowLeft size={19} />
+          </button>
+          <div>
+            <p className="page-eyebrow">Anpassa appen</p>
+            <h1 className="page-title">Inställningar</h1>
+          </div>
         </div>
       </header>
 
