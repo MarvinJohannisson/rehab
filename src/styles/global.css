@@ -1458,3 +1458,641 @@ p {
   align-items: center;
   gap: 10px;
 }
+
+/* =========================================================
+   TRAINING SCHEDULE & RUNNING EXTENSIONS
+   ========================================================= */
+
+/* Hero Variants */
+.hero-session-card.hero-run {
+  background: linear-gradient(150deg, #326482 0%, #244b63 100%);
+  box-shadow: 0 14px 34px rgba(36, 75, 99, 0.24);
+}
+
+.hero-session-card.hero-rest {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.hero-session-card.hero-rest .hero-kicker {
+  color: var(--ink-secondary);
+}
+
+.hero-session-card.hero-rest .hero-title {
+  color: var(--ink-primary);
+}
+
+.hero-badge-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hero-badge-icon.hero-badge-rest {
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.hero-metric-chip.hero-chip-rest {
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.hero-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-rest-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-hero-run {
+  color: #244b63;
+}
+
+.btn-hero-ghost {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-md);
+}
+
+.btn-hero-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.btn-run {
+  background: var(--accent-fjord);
+  color: #ffffff;
+}
+
+.btn-run:hover:not(:disabled) {
+  background: #274f68;
+}
+
+.btn-run-soft {
+  background: var(--accent-fjord-soft);
+  color: #274f68;
+}
+
+.btn-run-soft:hover:not(:disabled) {
+  background: #d9e9f2;
+}
+
+.btn-xs {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: var(--radius-pill);
+}
+
+/* Dual Weekly Progress Strip */
+.week-progress-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-card);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.week-progress-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.week-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.week-progress-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.week-progress-count {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-progress-dots-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.week-progress-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.progress-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg-muted);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.progress-dot.fysio.filled {
+  background: var(--accent-pine);
+}
+
+.progress-dot.run.filled {
+  background: var(--accent-fjord);
+}
+
+.week-km-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #274f68;
+  background: var(--accent-fjord-soft);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-progress-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border-subtle);
+}
+
+/* Upcoming 7-day Strip */
+.upcoming-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(66px, 1fr));
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.upcoming-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.upcoming-day-pill {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 9px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.upcoming-day-pill:active {
+  transform: scale(0.96);
+}
+
+.upcoming-day-pill.is-today {
+  border-color: var(--ink-primary);
+  box-shadow: 0 0 0 1px var(--ink-primary);
+}
+
+.upcoming-day-pill.is-done {
+  background: #f4faf7;
+}
+
+.upcoming-day-pill.plan-run.is-done {
+  background: #f2f8fb;
+}
+
+.upcoming-weekday {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-tertiary);
+}
+
+.upcoming-day-pill.is-today .upcoming-weekday {
+  color: var(--ink-primary);
+}
+
+.upcoming-daynum {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.upcoming-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.upcoming-tag.tag-fysio {
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine-dark);
+}
+
+.upcoming-tag.tag-run {
+  background: var(--accent-fjord-soft);
+  color: #274f68;
+}
+
+.upcoming-tag.tag-rest,
+.upcoming-tag.tag-none {
+  background: var(--bg-subtle);
+  color: var(--ink-tertiary);
+}
+
+/* Collapsible Fysio Trigger on Run/Rest Days */
+.fysio-collapse-trigger {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.fysio-collapse-trigger:hover {
+  background: #fbfaf7;
+}
+
+.fysio-collapse-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Simple Run Log Modal */
+.run-icon-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--accent-fjord-soft);
+  color: #274f68;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.run-preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.run-preset-btn {
+  padding: 12px 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.run-preset-btn.active {
+  background: var(--accent-fjord);
+  border-color: var(--accent-fjord);
+  color: #ffffff;
+}
+
+.run-km-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.run-km-input {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  padding-right: 46px;
+  font-variant-numeric: tabular-nums;
+}
+
+.run-km-suffix {
+  position: absolute;
+  right: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+
+.feeling-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.feeling-pill-btn {
+  padding: 9px 6px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.feeling-pill-btn.selected {
+  border-color: var(--ink-primary);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+/* Unified Calendar Markers (Fysio + Run, Planned vs Done) */
+.calendar-cell.has-activity {
+  background: var(--bg-subtle);
+}
+
+.calendar-marker-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 8px;
+}
+
+.cal-marker {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.cal-marker.marker-fysio.solid {
+  background: var(--accent-pine);
+}
+
+.cal-marker.marker-fysio.planned {
+  background: transparent;
+  border: 1.8px solid var(--accent-pine);
+}
+
+.cal-marker.marker-run.solid {
+  background: var(--accent-fjord);
+}
+
+.cal-marker.marker-run.planned {
+  background: transparent;
+  border: 1.8px solid var(--accent-fjord);
+}
+
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Selected Day Plan Banner & Actions */
+.day-plan-banner {
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.day-plan-banner.plan-fysio {
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine-dark);
+}
+
+.day-plan-banner.plan-run {
+  background: var(--accent-fjord-soft);
+  color: #274f68;
+}
+
+.day-plan-banner.plan-rest,
+.day-plan-banner.plan-none {
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.plan-editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.preset-chip.active-run {
+  background: var(--accent-fjord);
+  color: #ffffff;
+}
+
+.day-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+.session-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-type-pill.type-fysio {
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine-dark);
+}
+
+.session-type-pill.type-run {
+  background: var(--accent-fjord-soft);
+  color: #274f68;
+}
+
+/* Full Schedule Week-by-Week List */
+.schedule-weeks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.schedule-week-card {
+  padding: 14px 16px;
+}
+
+.schedule-week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.schedule-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.schedule-day-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.schedule-day-row:last-child {
+  border-bottom: none;
+}
+
+.schedule-day-row:hover {
+  background: var(--bg-subtle);
+}
+
+.schedule-day-row.is-today {
+  background: #f2f7f4;
+}
+
+.schedule-row-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-day-row.is-today .schedule-row-date {
+  color: var(--accent-pine-dark);
+  font-weight: 700;
+}
+
+.schedule-row-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.schedule-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.schedule-pill.pill-fysio {
+  background: var(--accent-pine-soft);
+  color: var(--accent-pine-dark);
+}
+
+.schedule-pill.pill-run {
+  background: var(--accent-fjord-soft);
+  color: #274f68;
+}
+
+.schedule-pill.pill-rest {
+  background: var(--bg-subtle);
+  color: var(--ink-tertiary);
+}
+
+.schedule-row-note {
+  font-size: 12px;
+  color: var(--ink-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-row-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.done-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.done-chip.done-fysio {
+  background: var(--accent-pine);
+  color: #ffffff;
+}
+
+.done-chip.done-run {
+  background: var(--accent-fjord);
+  color: #ffffff;
+}

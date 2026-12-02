@@ -1,4 +1,4 @@
-import type { WorkoutLog } from '../types';
+import type { SessionType, WorkoutLog } from '../types';
 
 export const SWEDISH_MONTHS = [
   'Januari',
@@ -15,7 +15,31 @@ export const SWEDISH_MONTHS = [
   'December',
 ];
 
+export const SWEDISH_MONTHS_SHORT = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'maj',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'okt',
+  'nov',
+  'dec',
+];
+
 export const SWEDISH_WEEKDAYS_SHORT = ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'];
+
+export function getLogType(log: WorkoutLog): SessionType {
+  return log.type ?? 'fysio';
+}
+
+export function formatKm(km: number): string {
+  const rounded = Math.round(km * 10) / 10;
+  return `${String(rounded).replace('.', ',')} km`;
+}
 
 export function toLocalDateKey(date: Date = new Date()): string {
   const y = date.getFullYear();
@@ -29,6 +53,23 @@ export function parseLocalDateKey(dateKey: string): Date {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
+export function addDaysToDateKey(dateKey: string, days: number): string {
+  const d = parseLocalDateKey(dateKey);
+  d.setDate(d.getDate() + days);
+  return toLocalDateKey(d);
+}
+
+export function getWeekdayShort(dateKey: string): string {
+  const d = parseLocalDateKey(dateKey);
+  const idx = (d.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
+  return SWEDISH_WEEKDAYS_SHORT[idx];
+}
+
+export function formatShortDateLabel(dateKey: string): string {
+  const d = parseLocalDateKey(dateKey);
+  return `${getWeekdayShort(dateKey)} ${d.getDate()} ${SWEDISH_MONTHS_SHORT[d.getMonth()]}`;
+}
+
 export function formatSwedishDate(dateKey: string): string {
   const date = parseLocalDateKey(dateKey);
   const weekday = date.toLocaleDateString('sv-SE', { weekday: 'long' });
@@ -36,6 +77,16 @@ export function formatSwedishDate(dateKey: string): string {
   const month = SWEDISH_MONTHS[date.getMonth()].toLowerCase();
   const year = date.getFullYear();
   return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)} ${day} ${month} ${year}`;
+}
+
+export function getIsoWeekNumber(date: Date): number {
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayNr = (target.getDay() + 6) % 7;
+  target.setDate(target.getDate() - dayNr + 3);
+  const firstThursday = new Date(target.getFullYear(), 0, 4);
+  const firstDayNr = (firstThursday.getDay() + 6) % 7;
+  firstThursday.setDate(firstThursday.getDate() - firstDayNr + 3);
+  return 1 + Math.round((target.getTime() - firstThursday.getTime()) / (7 * 86400000));
 }
 
 export function formatDurationMinutes(seconds: number): string {
@@ -62,19 +113,59 @@ export function startOfIsoWeek(date: Date): Date {
   return copy;
 }
 
-export function countWorkoutsThisWeek(logs: WorkoutLog[], now: Date = new Date()): number {
+export function countSessionsThisWeek(
+  logs: WorkoutLog[],
+  type: SessionType,
+  now: Date = new Date()
+): number {
   const weekStart = startOfIsoWeek(now);
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 7);
 
-  const uniqueDays = new Set<string>();
+  let count = 0;
   for (const log of logs) {
+    if (getLogType(log) !== type) continue;
     const d = parseLocalDateKey(log.date);
     if (d >= weekStart && d < weekEnd) {
-      uniqueDays.add(log.date);
+      count += 1;
     }
   }
-  return uniqueDays.size;
+  return count;
+}
+
+export function sumRunKmThisWeek(logs: WorkoutLog[], now: Date = new Date()): number {
+  const weekStart = startOfIsoWeek(now);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+
+  let total = 0;
+  for (const log of logs) {
+    if (getLogType(log) !== 'run') continue;
+    const d = parseLocalDateKey(log.date);
+    if (d >= weekStart && d < weekEnd) {
+      total += log.distanceKm ?? 0;
+    }
+  }
+  return Math.round(total * 10) / 10;
+}
+
+export function sumRunKmInRange(
+  logs: WorkoutLog[],
+  startDateKey: string,
+  endDateKey: string
+): number {
+  let total = 0;
+  for (const log of logs) {
+    if (getLogType(log) !== 'run') continue;
+    if (log.date >= startDateKey && log.date <= endDateKey) {
+      total += log.distanceKm ?? 0;
+    }
+  }
+  return Math.round(total * 10) / 10;
+}
+
+export function countWorkoutsThisWeek(logs: WorkoutLog[], now: Date = new Date()): number {
+  return countSessionsThisWeek(logs, 'fysio', now);
 }
 
 export function countWorkoutsInMonth(
@@ -83,13 +174,7 @@ export function countWorkoutsInMonth(
   monthIndex: number
 ): number {
   const prefix = `${year}-${String(monthIndex + 1).padStart(2, '0')}-`;
-  const uniqueDays = new Set<string>();
-  for (const log of logs) {
-    if (log.date.startsWith(prefix)) {
-      uniqueDays.add(log.date);
-    }
-  }
-  return uniqueDays.size;
+  return logs.filter((log) => log.date.startsWith(prefix)).length;
 }
 
 /** Counts consecutive weeks (ending this week or last week) with at least 1 logged session */

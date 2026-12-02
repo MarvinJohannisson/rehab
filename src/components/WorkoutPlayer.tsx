@@ -310,6 +310,7 @@ export const WorkoutPlayer: React.FC<Props> = ({
   const handleSaveLog = () => {
     const log: WorkoutLog = {
       id: `log-${Date.now()}`,
+      type: 'fysio',
       date: toLocalDateKey(new Date()),
       completedAt: new Date().toISOString(),
       durationSeconds: finalDurationSec,

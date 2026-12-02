@@ -3,11 +3,21 @@ import { CheckCircle2, RefreshCw, X } from 'lucide-react';
 import { BottomNav, type AppTab } from './components/BottomNav';
 import { CalendarView } from './components/CalendarView';
 import { ExercisesView } from './components/ExercisesView';
+import { RunLogModal } from './components/RunLogModal';
 import { SettingsView } from './components/SettingsView';
 import { TodayView } from './components/TodayView';
 import { WorkoutPlayer } from './components/WorkoutPlayer';
 import { DEFAULT_EXERCISES } from './data/defaultProgram';
-import type { AppSettings, Exercise, WorkoutLog, WorkoutStep } from './types';
+import { DEFAULT_SCHEDULE } from './data/defaultSchedule';
+import type {
+  AppSettings,
+  Exercise,
+  PlannedActivityType,
+  PlannedSession,
+  WorkoutLog,
+  WorkoutStep,
+} from './types';
+import { formatKm } from './utils/dateUtils';
 import {
   APP_BUILD_LABEL,
   applyPwaUpdate,
@@ -20,10 +30,12 @@ import {
   createBackupPayload,
   loadExercises,
   loadLogs,
+  loadSchedule,
   loadSettings,
   parseBackupPayload,
   saveExercises,
   saveLogs,
+  saveSchedule,
   saveSettings,
 } from './utils/storage';
 import { buildWorkoutSteps } from './utils/workoutBuilder';
@@ -33,12 +45,25 @@ interface ToastState {
   variant: 'default' | 'success';
 }
 
+interface RunModalState {
+  dateKey: string;
+  plannedDistanceKm?: number;
+}
+
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('today');
   const [exercises, setExercises] = useState<Exercise[]>(() => loadExercises());
   const [logs, setLogs] = useState<WorkoutLog[]>(() => loadLogs());
+  const [schedule, setSchedule] = useState<PlannedSession[]>(() => loadSchedule());
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [activeSteps, setActiveSteps] = useState<WorkoutStep[] | null>(null);
+  const [runModal, setRunModal] = useState<RunModalState | null>(null);
+  const [scheduleFocusDate, setScheduleFocusDate] = useState<string | undefined>(
+    undefined
+  );
+  const [scheduleInitialSubView, setScheduleInitialSubView] = useState<
+    'calendar' | 'list'
+  >('calendar');
   const [toast, setToast] = useState<ToastState | null>(null);
 
   // PWA update state
@@ -64,6 +89,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveLogs(logs);
   }, [logs]);
+
+  useEffect(() => {
+    saveSchedule(schedule);
+  }, [schedule]);
 
   useEffect(() => {
     saveSettings(settings);
@@ -165,7 +194,33 @@ export const App: React.FC = () => {
 
   const handleResetProgram = () => {
     setExercises(structuredClone(DEFAULT_EXERCISES));
-    showToast('Jannis grundprogram återställt');
+    showToast('Grundprogram återställt');
+  };
+
+  const handleResetSchedule = () => {
+    setSchedule(structuredClone(DEFAULT_SCHEDULE));
+    showToast('Träningsschema återställt', 'success');
+  };
+
+  const handleUpdateDayPlan = (
+    dateKey: string,
+    type: PlannedActivityType,
+    targetDistanceKm?: number
+  ) => {
+    setSchedule((prev) => {
+      const exists = prev.some((s) => s.date === dateKey);
+      const nextEntry: PlannedSession = {
+        id: `plan-${dateKey}`,
+        date: dateKey,
+        type,
+        targetDistanceKm: type === 'run' ? (targetDistanceKm ?? 7) : undefined,
+      };
+      if (exists) {
+        return prev.map((s) => (s.date === dateKey ? nextEntry : s));
+      }
+      return [...prev, nextEntry].sort((a, b) => a.date.localeCompare(b.date));
+    });
+    showToast('Dagens plan uppdaterad');
   };
 
   const handleStartWorkout = () => {
@@ -180,7 +235,14 @@ export const App: React.FC = () => {
 
   const handleAddLog = (log: WorkoutLog) => {
     setLogs((prev) => [log, ...prev]);
-    showToast('Pass sparat i kalendern');
+    if (log.type === 'run') {
+      showToast(
+        `Löppass (${formatKm(log.distanceKm ?? 0)}) sparat!`,
+        'success'
+      );
+    } else {
+      showToast('Fysiopass sparat i schemat', 'success');
+    }
   };
 
   const handleDeleteLog = (id: string) => {
@@ -188,15 +250,25 @@ export const App: React.FC = () => {
     showToast('Loggat pass borttaget');
   };
 
+  const handleOpenRunModal = (dateKey: string, plannedDistanceKm?: number) => {
+    setRunModal({ dateKey, plannedDistanceKm });
+  };
+
+  const handleOpenScheduleForDate = (dateKey?: string) => {
+    setScheduleFocusDate(dateKey);
+    setScheduleInitialSubView(dateKey ? 'calendar' : 'list');
+    setActiveTab('calendar');
+  };
+
   const handleExportBackup = () => {
-    const payload = createBackupPayload(exercises, logs, settings);
+    const payload = createBackupPayload(exercises, logs, settings, schedule);
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `fysio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `traning-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('Säkerhetskopia nedladdad');
@@ -209,6 +281,9 @@ export const App: React.FC = () => {
       setExercises(restored.exercises);
       setLogs(restored.logs);
       setSettings(restored.settings);
+      if (restored.schedule && restored.schedule.length > 0) {
+        setSchedule(restored.schedule);
+      }
       showToast('Backup importerad!', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Kunde inte läsa backup-filen');
@@ -247,7 +322,7 @@ export const App: React.FC = () => {
             <div className="update-banner-text">
               <span className="update-banner-title">Ny uppdatering redo</span>
               <span className="update-banner-sub">
-                Tryck för att ladda senaste versionen av Fysio.
+                Tryck för att ladda senaste versionen av appen.
               </span>
             </div>
             <div className="update-banner-actions">
@@ -277,12 +352,15 @@ export const App: React.FC = () => {
         <TodayView
           exercises={exercises}
           logs={logs}
+          schedule={schedule}
           settings={settings}
           onStartWorkout={handleStartWorkout}
+          onOpenRunModal={handleOpenRunModal}
           onToggleExercise={handleToggleExercise}
           onApplyQuickDuration={handleApplyQuickDuration}
           onUpdateSettings={handleUpdateSettings}
           onOpenExercisesTab={() => setActiveTab('exercises')}
+          onOpenScheduleForDate={handleOpenScheduleForDate}
         />
       )}
 
@@ -299,11 +377,18 @@ export const App: React.FC = () => {
 
       {activeTab === 'calendar' && (
         <CalendarView
+          key={`${scheduleFocusDate ?? 'default'}-${scheduleInitialSubView}`}
           logs={logs}
           exercises={exercises}
+          schedule={schedule}
           settings={settings}
+          initialSelectedDate={scheduleFocusDate}
+          initialSubView={scheduleInitialSubView}
           onAddLog={handleAddLog}
           onDeleteLog={handleDeleteLog}
+          onOpenRunModal={handleOpenRunModal}
+          onStartWorkout={handleStartWorkout}
+          onUpdateDayPlan={handleUpdateDayPlan}
         />
       )}
 
@@ -317,10 +402,30 @@ export const App: React.FC = () => {
           onExportBackup={handleExportBackup}
           onImportBackup={handleImportBackup}
           onResetProgram={handleResetProgram}
+          onResetSchedule={handleResetSchedule}
         />
       )}
 
-      <BottomNav activeTab={activeTab} onChange={setActiveTab} />
+      <BottomNav
+        activeTab={activeTab}
+        onChange={(tab) => {
+          setScheduleFocusDate(undefined);
+          setScheduleInitialSubView('calendar');
+          setActiveTab(tab);
+        }}
+      />
+
+      {runModal && (
+        <RunLogModal
+          initialDate={runModal.dateKey}
+          initialDistanceKm={runModal.plannedDistanceKm ?? 7}
+          onSave={(log) => {
+            handleAddLog(log);
+            setRunModal(null);
+          }}
+          onClose={() => setRunModal(null)}
+        />
+      )}
 
       {toast && (
         <div className={`toast ${toast.variant === 'success' ? 'toast-success' : ''}`}>

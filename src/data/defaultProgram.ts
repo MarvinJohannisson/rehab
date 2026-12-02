@@ -147,6 +147,31 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     note: '1–2 set i början så bålen inte blir överbelastad (2–3 bålset totalt/pass).',
   },
   {
+    id: 'single-leg-calf-raise',
+    name: 'Enbenta tåhävningar',
+    shortName: 'Tåhävningar',
+    category: 'ben',
+    description:
+      'Stå barfota (eller i strumpor) på ett ben nära en vägg med bara lätt fingertoppsstöd för balansen. Pressa dig lugnt upp på framfoten, pausa kort högst upp och sänk hälen långsamt och kontrollerat. Stärker vad, hälsena och fotledens stabilitet mot stukningar.',
+    cues: [
+      'Använd bara 1–2 fingertoppar mot väggen så fotleden får träna balansen',
+      'Tryck jämnt över stortåns trampdyna — låt inte foten rulla utåt',
+      '1 sek upp · 1 sek stabil paus högst upp · 2 sek långsamt ner',
+      'Känns det tungt i början: gå upp på två fötter och sänk långsamt på ett ben',
+    ],
+    enabled: true,
+    timerMode: 'reps',
+    durationSeconds: 48,
+    reps: 12,
+    secondsPerRep: 4,
+    sets: 2,
+    unilateral: true,
+    sideSwapSeconds: 6,
+    restSeconds: 30,
+    illustrationUrl: './exercises/single-leg-calf-raise.jpg',
+    note: '2 set · 12 reps per fot i kontrollerat tempo. Minskar risken för fotledsstukningar.',
+  },
+  {
     id: 'dynamic-hamstring-stretch',
     name: 'Dynamisk hamstring stretch liggande',
     shortName: 'Hamstring stretch',
@@ -180,4 +205,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   prepSeconds: 5,
   interleaveLegCore: true,
   weeklyGoal: 3,
+  weeklyRunGoal: 3,
 };

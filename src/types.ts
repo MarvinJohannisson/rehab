@@ -41,7 +41,25 @@ export interface AppSettings {
   halfwayCue: boolean;
   prepSeconds: number;
   interleaveLegCore: boolean;
+  /** Weekly fysio goal (sessions/week) */
   weeklyGoal: number;
+  /** Weekly running goal (sessions/week) */
+  weeklyRunGoal: number;
+}
+
+export type SessionType = 'fysio' | 'run';
+
+export type PlannedActivityType = 'fysio' | 'run' | 'rest';
+
+export interface PlannedSession {
+  id: string;
+  /** Local ISO date string YYYY-MM-DD */
+  date: string;
+  type: PlannedActivityType;
+  /** Planned distance in km for running days (e.g., 7 or 10) */
+  targetDistanceKm?: number;
+  /** Optional short note shown on the schedule */
+  note?: string;
 }
 
 export type SessionFeeling = 'great' | 'good' | 'mild-ache' | 'discomfort';
@@ -55,11 +73,15 @@ export interface CompletedExerciseSummary {
 
 export interface WorkoutLog {
   id: string;
+  /** Session kind; omitted in older saved logs and defaults to 'fysio' */
+  type?: SessionType;
   /** Local ISO date string YYYY-MM-DD */
   date: string;
   /** Full ISO timestamp when finished */
   completedAt: string;
   durationSeconds: number;
+  /** Logged running distance in km (when type === 'run') */
+  distanceKm?: number;
   exercises: CompletedExerciseSummary[];
   feeling: SessionFeeling;
   notes?: string;
@@ -90,4 +112,5 @@ export interface AppDataBackup {
   exercises: Exercise[];
   logs: WorkoutLog[];
   settings: AppSettings;
+  schedule?: PlannedSession[];
 }

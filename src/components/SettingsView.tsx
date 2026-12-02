@@ -7,6 +7,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { DEFAULT_EXERCISES } from '../data/defaultProgram';
+import { SCHEDULE_PERIOD } from '../data/defaultSchedule';
 import type { AppSettings, AudioMode } from '../types';
 import { soundCoach } from '../utils/soundCoach';
 
@@ -19,6 +20,7 @@ interface Props {
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
   onResetProgram: () => void;
+  onResetSchedule: () => void;
 }
 
 export const SettingsView: React.FC<Props> = ({
@@ -30,6 +32,7 @@ export const SettingsView: React.FC<Props> = ({
   onExportBackup,
   onImportBackup,
   onResetProgram,
+  onResetSchedule,
 }) => {
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -126,31 +129,12 @@ export const SettingsView: React.FC<Props> = ({
 
       {/* Workout Preferences */}
       <section className="card settings-group" aria-label="Passinställningar">
-        <h2 className="section-title">Pass & mål</h2>
+        <h2 className="section-title">Pass & veckomål</h2>
 
         <div className="form-grid-2">
           <div className="field">
-            <label htmlFor="prep-sec" className="field-label">
-              Startnedräkning (sek)
-            </label>
-            <input
-              id="prep-sec"
-              type="number"
-              min={0}
-              max={20}
-              className="input"
-              value={settings.prepSeconds}
-              onChange={(e) =>
-                onUpdateSettings({
-                  prepSeconds: Math.max(0, Math.min(20, Number(e.target.value))),
-                })
-              }
-            />
-          </div>
-
-          <div className="field">
             <label htmlFor="weekly-goal" className="field-label">
-              Veckomål (pass/v)
+              Fysio (pass/v)
             </label>
             <input
               id="weekly-goal"
@@ -166,6 +150,44 @@ export const SettingsView: React.FC<Props> = ({
               }
             />
           </div>
+
+          <div className="field">
+            <label htmlFor="weekly-run-goal" className="field-label">
+              Löpning (pass/v)
+            </label>
+            <input
+              id="weekly-run-goal"
+              type="number"
+              min={1}
+              max={7}
+              className="input"
+              value={settings.weeklyRunGoal}
+              onChange={(e) =>
+                onUpdateSettings({
+                  weeklyRunGoal: Math.max(1, Math.min(7, Number(e.target.value))),
+                })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="prep-sec" className="field-label">
+            Startnedräkning för fysio (sek)
+          </label>
+          <input
+            id="prep-sec"
+            type="number"
+            min={0}
+            max={20}
+            className="input"
+            value={settings.prepSeconds}
+            onChange={(e) =>
+              onUpdateSettings({
+                prepSeconds: Math.max(0, Math.min(20, Number(e.target.value))),
+              })
+            }
+          />
         </div>
       </section>
 
@@ -173,8 +195,9 @@ export const SettingsView: React.FC<Props> = ({
       <section className="card settings-group" aria-label="Säkerhetskopiering">
         <h2 className="section-title">Säkerhetskopia & data</h2>
         <p style={{ fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-          All din historik och dina övningar sparas lokalt på enheten och fungerar offline.
-          Exportera en JSON-kopia om du vill spara backup eller byta telefon.
+          All din historik, ditt schema och dina övningar sparas lokalt på enheten och
+          fungerar offline. Exportera en JSON-kopia om du vill spara backup eller byta
+          telefon.
         </p>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -221,9 +244,43 @@ export const SettingsView: React.FC<Props> = ({
           }}
         >
           <div>
-            <div className="field-label">Återställ grundprogram</div>
+            <div className="field-label">Återställ träningsschema</div>
             <div className="field-hint">
-              Laddar tillbaka grundprogrammet ({DEFAULT_EXERCISES.length} övningar — din kalenderhistorik behålls)
+              Återställer schemat ({SCHEDULE_PERIOD.label}) — loggade pass behålls
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Återställa träningsschemat (${SCHEDULE_PERIOD.label})? Dina loggade pass raderas inte.`
+                )
+              ) {
+                onResetSchedule();
+              }
+            }}
+          >
+            <RotateCcw size={14} />
+            Återställ
+          </button>
+        </div>
+
+        <div className="settings-divider" />
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <div>
+            <div className="field-label">Återställ fysioprogram</div>
+            <div className="field-hint">
+              Laddar tillbaka grundprogrammet ({DEFAULT_EXERCISES.length} övningar — din historik behålls)
             </div>
           </div>
           <button
@@ -232,7 +289,7 @@ export const SettingsView: React.FC<Props> = ({
             onClick={() => {
               if (
                 window.confirm(
-                  'Återställa övningslistan till Jannis grundprogram? Din kalenderhistorik raderas inte.'
+                  'Återställa övningslistan till grundprogrammet? Din träningshistorik raderas inte.'
                 )
               ) {
                 onResetProgram();

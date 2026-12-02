@@ -1,18 +1,27 @@
 import { DEFAULT_EXERCISES, DEFAULT_SETTINGS } from '../data/defaultProgram';
-import type { AppDataBackup, AppSettings, Exercise, WorkoutLog } from '../types';
+import { DEFAULT_SCHEDULE } from '../data/defaultSchedule';
+import type {
+  AppDataBackup,
+  AppSettings,
+  Exercise,
+  PlannedSession,
+  WorkoutLog,
+} from '../types';
 
 const KEYS = {
   exercises: 'fysio_exercises_v1',
   logs: 'fysio_logs_v1',
   settings: 'fysio_settings_v1',
+  schedule: 'fysio_schedule_v1',
   programVersion: 'fysio_program_version_v1',
 } as const;
 
-const CURRENT_PROGRAM_VERSION = 2;
+const CURRENT_PROGRAM_VERSION = 3;
 
 /** Built-in exercises introduced in each program revision for one-time migration into existing localStorage */
 const PROGRAM_MIGRATIONS: Record<number, string[]> = {
   2: ['dynamic-hamstring-stretch'],
+  3: ['single-leg-calf-raise'],
 };
 
 function safeParse<T>(raw: string | null, fallback: T): T {
@@ -40,7 +49,16 @@ export function loadExercises(): Exercise[] {
         if (!merged.some((e) => e.id === id)) {
           const defaultExercise = DEFAULT_EXERCISES.find((e) => e.id === id);
           if (defaultExercise) {
-            merged.push(structuredClone(defaultExercise));
+            const copy = structuredClone(defaultExercise);
+            // Keep hamstring stretch at the end when inserting new strength exercises
+            const stretchIndex = merged.findIndex(
+              (e) => e.id === 'dynamic-hamstring-stretch'
+            );
+            if (id === 'single-leg-calf-raise' && stretchIndex !== -1) {
+              merged.splice(stretchIndex, 0, copy);
+            } else {
+              merged.push(copy);
+            }
           }
         }
       }
@@ -75,17 +93,34 @@ export function saveSettings(settings: AppSettings): void {
   localStorage.setItem(KEYS.settings, JSON.stringify(settings));
 }
 
+export function loadSchedule(): PlannedSession[] {
+  const saved = safeParse<PlannedSession[] | null>(
+    localStorage.getItem(KEYS.schedule),
+    null
+  );
+  if (!Array.isArray(saved) || saved.length === 0) {
+    return structuredClone(DEFAULT_SCHEDULE);
+  }
+  return saved;
+}
+
+export function saveSchedule(schedule: PlannedSession[]): void {
+  localStorage.setItem(KEYS.schedule, JSON.stringify(schedule));
+}
+
 export function createBackupPayload(
   exercises: Exercise[],
   logs: WorkoutLog[],
-  settings: AppSettings
+  settings: AppSettings,
+  schedule: PlannedSession[]
 ): AppDataBackup {
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     exercises,
     logs,
     settings,
+    schedule,
   };
 }
 
@@ -103,5 +138,6 @@ export function parseBackupPayload(jsonString: string): AppDataBackup {
     exercises: parsed.exercises,
     logs: parsed.logs,
     settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
+    schedule: Array.isArray(parsed.schedule) ? parsed.schedule : undefined,
   };
 }

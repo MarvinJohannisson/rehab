@@ -11,7 +11,7 @@ interface Props {
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: 'today', label: 'Idag', icon: Play },
   { id: 'exercises', label: 'Övningar', icon: Dumbbell },
-  { id: 'calendar', label: 'Kalender', icon: CalendarDays },
+  { id: 'calendar', label: 'Schema', icon: CalendarDays },
   { id: 'settings', label: 'Inställningar', icon: SlidersHorizontal },
 ];
 
