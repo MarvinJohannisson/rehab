@@ -16,7 +16,7 @@ const KEYS = {
   programVersion: 'fysio_program_version_v1',
 } as const;
 
-const CURRENT_PROGRAM_VERSION = 4;
+const CURRENT_PROGRAM_VERSION = 5;
 
 /** Built-in exercises introduced in each program revision for one-time migration into existing localStorage */
 const PROGRAM_MIGRATIONS: Record<number, string[]> = {
@@ -79,6 +79,23 @@ export function loadExercises(): Exercise[] {
               durationSeconds: merged[i].reps * 4,
               note: '1 set · 20 repetitioner per ben (4 sek/rep). Mjuk dynamisk rörlighet utan att tvinga in i smärta.',
             };
+          }
+        }
+      }
+
+      // v5: enrich wall-single-leg-squat technique cues
+      if (v === 5) {
+        const defaultWallSquat = DEFAULT_EXERCISES.find(
+          (e) => e.id === 'wall-single-leg-squat'
+        );
+        if (defaultWallSquat) {
+          for (let i = 0; i < merged.length; i++) {
+            if (merged[i].id === 'wall-single-leg-squat') {
+              merged[i] = {
+                ...merged[i],
+                cues: [...defaultWallSquat.cues],
+              };
+            }
           }
         }
       }

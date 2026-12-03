@@ -55,10 +55,11 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     description:
       'Vid väggen med två händer som trycker mot väggen. Stå med all vikt på främre foten eller ta lite hjälp av bakre foten i marken. Gör benböj med huvudet nära väggen, sätet bakåt och knät framåt. Tryck dig själv upp hela vägen upp på ett ben.',
     cues: [
-      'Två händer trycker aktivt mot väggen',
-      'All vikt på främre foten (eller lätt stöd av bakre foten)',
-      'Huvudet nära väggen, sätet bakåt och knät framåt',
-      'Tryck dig hela vägen upp på ett ben',
+      'Avstånd: ca en underarmslängd (~30–40 cm) från väggen, lätt böjda armbågar i axelhöjd',
+      'Tryck händerna aktivt in i väggen (~20–30 %) för bålstöd och balans',
+      '80–100 % vikt på främre foten (hälen i golvet), ev. bakre tån lätt som balansstöd',
+      'Sätet bakåt + knät rakt fram över tå 2–3 (inte inåt) — börja grunt (~45–60°)',
+      'Tryck upp genom hälen/mellanfoten till rak höft (känns det i knät: skjut sätet längre bakåt)',
     ],
     enabled: true,
     timerMode: 'time',
