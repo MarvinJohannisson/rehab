@@ -221,7 +221,9 @@ class SoundCoach {
 
   playRepPulse(settings: AppSettings): void {
     if (settings.audioMode === 'muted') return;
-    this.playTone(500, 0.055, 'triangle', 0.08);
+    // Clear, crisp metronome tick audible on phone speakers even from the floor
+    this.playTone(780, 0.09, 'triangle', 0.3);
+    this.playTone(1170, 0.045, 'sine', 0.14);
   }
 
   playStartWork(settings: AppSettings): void {

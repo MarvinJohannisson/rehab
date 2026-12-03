@@ -16,7 +16,7 @@ const KEYS = {
   programVersion: 'fysio_program_version_v1',
 } as const;
 
-const CURRENT_PROGRAM_VERSION = 3;
+const CURRENT_PROGRAM_VERSION = 4;
 
 /** Built-in exercises introduced in each program revision for one-time migration into existing localStorage */
 const PROGRAM_MIGRATIONS: Record<number, string[]> = {
@@ -59,6 +59,26 @@ export function loadExercises(): Exercise[] {
             } else {
               merged.push(copy);
             }
+          }
+        }
+      }
+
+      // v4: update bear-to-crab to 60s and dynamic-hamstring-stretch to 4s/rep (80s)
+      if (v === 4) {
+        for (let i = 0; i < merged.length; i++) {
+          if (merged[i].id === 'bear-to-crab' && merged[i].durationSeconds === 45) {
+            merged[i] = { ...merged[i], durationSeconds: 60 };
+          }
+          if (
+            merged[i].id === 'dynamic-hamstring-stretch' &&
+            merged[i].secondsPerRep === 3
+          ) {
+            merged[i] = {
+              ...merged[i],
+              secondsPerRep: 4,
+              durationSeconds: merged[i].reps * 4,
+              note: '1 set · 20 repetitioner per ben (4 sek/rep). Mjuk dynamisk rörlighet utan att tvinga in i smärta.',
+            };
           }
         }
       }
